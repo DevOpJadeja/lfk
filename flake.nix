@@ -23,7 +23,7 @@
         # below; release.yml then verifies this matches the pushed tag so the
         # two can't drift. `make bump-version VERSION=X.Y.Z` remains available
         # for emergency manual bumps.
-        baseVersion = "0.19.18"; # x-release-please-version
+        baseVersion = "0.19.23"; # x-release-please-version
         commit = self.shortRev or self.dirtyShortRev or "unknown";
         version = "${baseVersion}-${commit}";
       in
@@ -35,7 +35,7 @@
 
             src = ./.;
 
-            vendorHash = "sha256-e6+7h3r8vbghd9OEsGTklUYqo/UoZ6giebJY2YMszwU=";
+            vendorHash = "sha256-M8tK4N/aRhKAD6Fewddz+7BMfOXR6oPFTKIX6V9NZ+o=";
 
             subPackages = [ "." ];
 

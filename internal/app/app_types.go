@@ -695,5 +695,6 @@ type columnToggleEntry struct {
 type ownedParentState struct {
 	resourceType model.ResourceTypeEntry
 	resourceName string
+	resourceUID  string
 	namespace    string
 }

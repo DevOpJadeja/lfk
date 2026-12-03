@@ -1,5 +1,47 @@
 # Changelog
 
+## [0.19.23](https://github.com/janosmiko/lfk/compare/v0.19.22...v0.19.23) (2026-12-01)
+
+
+### Features
+
+* list children matched by a label selector set in config ([#968](https://github.com/janosmiko/lfk/issues/968)) ([d1a8a76](https://github.com/janosmiko/lfk/commit/d1a8a769cc15e0de480a6ba789c566b8780bc655))
+
+## [0.19.22](https://github.com/janosmiko/lfk/compare/v0.19.21...v0.19.22) (2026-11-30)
+
+
+### Features
+
+* drill into ownerReferences children of custom resources ([#955](https://github.com/janosmiko/lfk/issues/955)) ([3301ad6](https://github.com/janosmiko/lfk/commit/3301ad6f65b178927f3f549a39d05b7640e9f524))
+
+
+### Bug Fixes
+
+* bump bubbletea to 2.2.0 and refresh flake vendorHash ([#965](https://github.com/janosmiko/lfk/issues/965)) ([2d4580a](https://github.com/janosmiko/lfk/commit/2d4580a74bf3507460b73bd4a5207372ea08b3dc))
+
+## [0.19.21](https://github.com/janosmiko/lfk/compare/v0.19.20...v0.19.21) (2026-11-26)
+
+
+### Features
+
+* ask before cluster login and run it inside lfk ([#951](https://github.com/janosmiko/lfk/issues/951)) ([bac9e07](https://github.com/janosmiko/lfk/commit/bac9e07039a0fcea15522060d948d98048278a44))
+
+## [0.19.20](https://github.com/janosmiko/lfk/compare/v0.19.19...v0.19.20) (2026-11-23)
+
+
+### Bug Fixes
+
+* record plain navigation in jump-back history ([#942](https://github.com/janosmiko/lfk/issues/942)) ([ae08d64](https://github.com/janosmiko/lfk/commit/ae08d648e8e12a4aa380e2f6a154df0a0134cc22))
+* refresh flake vendorHash after bubbletea 2.1.2 and x/ansi bumps ([#949](https://github.com/janosmiko/lfk/issues/949)) ([d7a54d4](https://github.com/janosmiko/lfk/commit/d7a54d4dd0300ccf01daf8a0762badfab2d557e2))
+
+## [0.19.19](https://github.com/janosmiko/lfk/compare/v0.19.18...v0.19.19) (2026-11-23)
+
+
+### Bug Fixes
+
+* keep cursor on selected row when clearing a quick filter ([#939](https://github.com/janosmiko/lfk/issues/939)) ([0a930f6](https://github.com/janosmiko/lfk/commit/0a930f639ba6604385a3d377b1bf4210ae8d5a6e))
+* refresh flake vendorHash after lipgloss 2.1.1 bump ([#940](https://github.com/janosmiko/lfk/issues/940)) ([a97ab33](https://github.com/janosmiko/lfk/commit/a97ab33abfeab65df2aa1be4fb37d68a3f6b8ac5))
+
 ## [0.19.18](https://github.com/janosmiko/lfk/compare/v0.19.17...v0.19.18) (2026-11-15)
 
 

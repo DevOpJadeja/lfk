@@ -82,6 +82,11 @@ LFK is Apache-2.0 and stays free. I build it in my free time, and the tools it t
 
 Sponsorship pays for the IDE licenses and AI assistants that go into development. More of it buys more hours for LFK.
 
+Thank you to the people who sponsor LFK:
+
+<a href="https://github.com/Knapock"><img src="https://github.com/Knapock.png" width="48" alt="Knapock"></a>
+<a href="https://github.com/havinhphu188"><img src="https://github.com/havinhphu188.png" width="48" alt="havinhphu188"></a>
+
 Money is not the only way to help. Star the repo, file a good bug report, or tell one colleague who lives in `kubectl`.
 
 Package repository hosting is graciously provided by [Cloudsmith](https://cloudsmith.com).
@@ -301,6 +306,8 @@ Inside the namespace selector:
 - **Services** show Pods matching the service selector
 - **ArgoCD Applications** show managed resources (from status or label discovery)
 - **Helm Releases** show managed resources (via `app.kubernetes.io/instance` label)
+- **Namespaced custom resources** show the objects that list them in `ownerReferences` (Pods, Jobs, Deployments, Secrets, and a few more kinds)
+- **Any kind** shows the resources that match a label selector set in [`children`](docs/config-reference.md#label-selector-children), across namespaces if configured
 - **Pods** show their Containers
 - **ConfigMaps / Secrets / Ingresses / PVCs** show details preview (no children)
 
@@ -326,7 +333,7 @@ Inside the namespace selector:
 |---|---|
 | `0` / `1` / `2` | Clusters / resource types / resources level, both ways |
 | `o` | Owner or controller of the selected resource |
-| `Backspace` | Back through teleport history |
+| `Backspace` | Back through navigation history |
 | `g` + key | Goto resource type (press `g` to open the goto menu) |
 | `m<slot>` / `'<slot>` | Set / jump to bookmark (lowercase context-aware, uppercase context-free) |
 | `\` / `A` | Namespace selector / toggle all-namespaces |

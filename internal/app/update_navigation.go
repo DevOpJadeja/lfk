@@ -161,6 +161,7 @@ func (m Model) navigateParent() (tea.Model, tea.Cmd) {
 			m.ownedParentStack = m.ownedParentStack[:n-1]
 			m.nav.ResourceType = parent.resourceType
 			m.nav.ResourceName = parent.resourceName
+			m.nav.ResourceUID = parent.resourceUID
 			m.nav.Namespace = parent.namespace
 			// Stay at LevelOwned — we're returning to the parent's owned view.
 			if cached, ok := m.itemCache[m.navKey()]; ok {
@@ -176,6 +177,7 @@ func (m Model) navigateParent() (tea.Model, tea.Cmd) {
 		}
 		m.nav.Level = model.LevelResources
 		m.nav.ResourceName = ""
+		m.nav.ResourceUID = ""
 		if m.unionMode && !m.hasUnionDashboardMemberBreadcrumb() {
 			m.nav.Context = UnionContextSentinel
 			m.applyReadOnlyForContext(UnionContextSentinel)
@@ -205,6 +207,7 @@ func (m Model) navigateParent() (tea.Model, tea.Cmd) {
 		} else {
 			m.nav.Level = model.LevelOwned
 			m.nav.OwnedName = ""
+			m.nav.Namespace, m.nav.ParentNamespace = m.nav.ParentNamespace, ""
 		}
 		if cached, ok := m.itemCache[m.navKey()]; ok {
 			m.setMiddleItems(cached)
@@ -312,7 +315,7 @@ func (m Model) navigateChildCluster(sel *model.Item) (tea.Model, tea.Cmd) {
 	oldCtx := m.nav.Context
 	m.rememberScope(oldCtx)
 	m.nav.Context = sel.Name
-	delete(m.execAuthTried, sel.Name)
+	delete(m.execAuth.tried, sel.Name)
 	m.invalidateOrphanCacheForContext(oldCtx)
 	m.recomputeReadOnly(sel.Name)
 	m.rescopeNamespaceForContext(sel.Name)
@@ -583,6 +586,7 @@ func (m Model) navigateChildResource(sel *model.Item) (tea.Model, tea.Cmd) {
 	}
 	m.saveCursor()
 	m.nav.ResourceName = sel.Name
+	m.nav.ResourceUID = uidFrom(sel.Raw)
 	if sel.Namespace != "" {
 		m.nav.Namespace = sel.Namespace
 	} else if !m.allNamespaces {
@@ -627,6 +631,7 @@ func (m Model) navigateChildOwned(sel *model.Item) (tea.Model, tea.Cmd) {
 	if sel.Kind == "Pod" {
 		m.saveCursor()
 		m.nav.OwnedName = sel.Name
+		m.nav.ParentNamespace = m.nav.Namespace
 		if sel.Namespace != "" {
 			m.nav.Namespace = sel.Namespace
 		}
@@ -643,15 +648,24 @@ func (m Model) navigateChildOwned(sel *model.Item) (tea.Model, tea.Cmd) {
 		m.loading = true
 		return m, m.loadContainers(false)
 	}
-	if kindHasOwnedChildren(sel.Kind) {
+	if kindHasNestedChildren(sel.Kind) {
 		m.saveCursor()
 		m.ownedParentStack = append(m.ownedParentStack, ownedParentState{
 			resourceType: m.nav.ResourceType,
 			resourceName: m.nav.ResourceName,
+			resourceUID:  m.nav.ResourceUID,
 			namespace:    m.nav.Namespace,
 		})
 		m.nav.ResourceType.Kind = sel.Kind
+		if rt, ok := model.FindResourceTypeByKind(sel.Kind, m.discoveredResources[m.effectiveContext()]); ok {
+			if kindHasOwnedChildren(sel.Kind) {
+				m.nav.ResourceType.Namespaced = rt.Namespaced
+			} else {
+				m.nav.ResourceType = rt
+			}
+		}
 		m.nav.ResourceName = sel.Name
+		m.nav.ResourceUID = uidFrom(sel.Raw)
 		if sel.Namespace != "" {
 			m.nav.Namespace = sel.Namespace
 		}
