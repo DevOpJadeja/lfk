@@ -196,13 +196,33 @@ func (m Model) activateUnionSet(set ui.UnionSetConfig, namespace string) (tea.Mo
 		return m, scheduleStatusClear()
 	}
 
+	m.setStatusMessage("Union set: "+set.Name, false)
+	return m.enterUnionView(unionEntry{setName: set.Name, contexts: contexts, colors: colors}, singleNamespaceScope(namespace))
+}
+
+// unionEntry names the member contexts of a union view. setName is empty for
+// an ad-hoc union picked in the context picker.
+type unionEntry struct {
+	setName  string
+	contexts []string
+	colors   map[string]string
+}
+
+func singleNamespaceScope(namespace string) nsScope {
+	return nsScope{namespace: namespace, selectedNamespaces: map[string]bool{namespace: true}}
+}
+
+// enterUnionView switches from the cluster list into the union view of
+// entry's contexts with the given namespace scope. Callers validate entry
+// and set the status message.
+func (m Model) enterUnionView(entry unionEntry, scope nsScope) (Model, tea.Cmd) {
 	m.saveCursor()
 	oldCtx := m.nav.Context
 	m.unionMode = true
 	m.unionStartedFromPicker = true
-	m.unionSetName = set.Name
-	m.unionContexts = contexts
-	m.unionContextColors = colors
+	m.unionSetName = entry.setName
+	m.unionContexts = append([]string(nil), entry.contexts...)
+	m.unionContextColors = copyMapStringString(entry.colors)
 	m.pendingUnionSetName = ""
 	m.nav.Context = UnionContextSentinel
 	m.nav.Level = model.LevelResourceTypes
@@ -215,9 +235,7 @@ func (m Model) activateUnionSet(set ui.UnionSetConfig, namespace string) (tea.Mo
 	if len(m.tabs) > m.activeTab {
 		m.tabs[m.activeTab].readOnly = m.readOnly
 	}
-	m.allNamespaces = false
-	m.namespace = namespace
-	m.selectedNamespaces = map[string]bool{namespace: true}
+	m.applyNamespaceScope(scope)
 	m.dashboardPreview = ""
 	m.dashboardEventsPreview = ""
 	m.monitoringPreview = ""
@@ -225,7 +243,7 @@ func (m Model) activateUnionSet(set ui.UnionSetConfig, namespace string) (tea.Mo
 	m.pushLeft()
 	m.clearRight()
 
-	discoveryCtx := contexts[0]
+	discoveryCtx := entry.contexts[0]
 	switch {
 	case len(m.discoveredResources[discoveryCtx]) > 0:
 		m.setMiddleItems(model.BuildSidebarItems(m.discoveredResources[discoveryCtx]))
@@ -236,7 +254,6 @@ func (m Model) activateUnionSet(set ui.UnionSetConfig, namespace string) (tea.Mo
 		m.setMiddleItems(nil)
 		m.loading = true
 	}
-	m.setStatusMessage("Union set: "+set.Name, false)
 	m.saveCurrentSession()
 
 	cmds := []tea.Cmd{m.loadPreview(), scheduleStatusClear()}

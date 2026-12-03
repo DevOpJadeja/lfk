@@ -391,7 +391,7 @@ func (m Model) handleKeyNamespaceSelector() (tea.Model, tea.Cmd) {
 }
 
 func (m Model) namespaceSelectorItems(items []model.Item) []model.Item {
-	if m.pendingUnionSetName != "" || m.unionMode {
+	if m.pendingUnionSetName != "" {
 		return append([]model.Item(nil), items...)
 	}
 	return buildNamespaceOverlayItems(items)
@@ -413,6 +413,9 @@ func (m Model) openNamespaceSelectorForContext(contextName string) (tea.Model, t
 	// resolve differently (e.g. the union-set namespace picker, which opens
 	// for the first member context before union mode is active).
 	m.nsOverlayContext = contextName
+	if m.unionNamespaceOverlayActive() {
+		return m.seedUnionNamespaceOverlay()
+	}
 
 	// Reuse the existing per-context namespace cache (also used by the
 	// command-bar autocompleter). When a cached entry exists we seed the

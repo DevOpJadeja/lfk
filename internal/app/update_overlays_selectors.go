@@ -114,10 +114,6 @@ func (m Model) handleNamespaceNormalMode(msg tea.KeyPressMsg) (tea.Model, tea.Cm
 			m.setStatusMessage("Union set requires one namespace", true)
 			return m, scheduleStatusClear()
 		}
-		if m.unionMode && (m.overlayCursor < 0 || m.overlayCursor >= len(items) || items[m.overlayCursor].Status == "all") {
-			m.setStatusMessage("Union mode supports exactly one namespace", true)
-			return m, scheduleStatusClear()
-		}
 		// Apply selection and close.
 		oldNs := m.namespace
 		// The pre-overlay scope, snapshotted on open — Space/Tab already
@@ -181,10 +177,6 @@ func (m Model) handleNamespaceNormalMode(msg tea.KeyPressMsg) (tea.Model, tea.Cm
 		if m.pendingUnionSetName != "" {
 			return m.rejectPendingUnionSetNamespaceMultiSelect()
 		}
-		if m.unionMode {
-			m.setStatusMessage("Union mode supports exactly one namespace", true)
-			return m, scheduleStatusClear()
-		}
 		m.nsSelectionModified = true
 		// Toggle selection on current item.
 		if m.overlayCursor >= 0 && m.overlayCursor < len(items) {
@@ -219,10 +211,6 @@ func (m Model) handleNamespaceNormalMode(msg tea.KeyPressMsg) (tea.Model, tea.Cm
 		if m.pendingUnionSetName != "" {
 			return m.rejectPendingUnionSetNamespaceMultiSelect()
 		}
-		if m.unionMode {
-			m.setStatusMessage("Union mode supports exactly one namespace", true)
-			return m, scheduleStatusClear()
-		}
 		m.nsSelectionNegated = !m.nsSelectionNegated
 		m.nsSelectionModified = true
 		return m, nil
@@ -230,10 +218,10 @@ func (m Model) handleNamespaceNormalMode(msg tea.KeyPressMsg) (tea.Model, tea.Cm
 	case ".":
 		// Quick filter to the namespace of the resource highlighted in the
 		// explorer behind the overlay (chord: "\\" to open, then "."). Inert
-		// in union mode / the union-set picker (single-namespace rules of
-		// their own) and when the overlay was opened from a parent overlay
-		// (the explorer selection is not the relevant subject there).
-		if m.pendingUnionSetName != "" || m.unionMode || m.previousOverlay != overlayNone {
+		// in the union-set picker (single-namespace rule of its own) and when
+		// the overlay was opened from a parent overlay (the explorer selection
+		// is not the relevant subject there).
+		if m.pendingUnionSetName != "" || m.previousOverlay != overlayNone {
 			return m, nil
 		}
 		return m.quickFilterToSelectedNamespace()
@@ -241,10 +229,6 @@ func (m Model) handleNamespaceNormalMode(msg tea.KeyPressMsg) (tea.Model, tea.Cm
 	case ui.ActiveKeybindings.AllNamespaces:
 		if m.pendingUnionSetName != "" {
 			return m.rejectPendingUnionSetNamespaceMultiSelect()
-		}
-		if m.unionMode {
-			m.setStatusMessage("Union mode supports exactly one namespace", true)
-			return m, scheduleStatusClear()
 		}
 		// Same key the user already uses outside the overlay to flip to
 		// all-namespaces mode (default "A"). Drops individual selections
@@ -326,6 +310,10 @@ func (m Model) handleNamespaceNormalMode(msg tea.KeyPressMsg) (tea.Model, tea.Cm
 		// fresh data and repopulates the overlay via updateNamespacesLoaded
 		// when it returns. The current list stays visible until then
 		// (stale-while-revalidate), so the overlay never blanks out.
+		if m.unionNamespaceOverlayActive() {
+			m.setStatusMessage("Refreshing namespaces...", false)
+			return m, tea.Batch(m.reloadUnionNamespaces(), scheduleStatusClear())
+		}
 		kctx := m.nsOverlayContext
 		if kctx == "" {
 			kctx = m.activeContext()

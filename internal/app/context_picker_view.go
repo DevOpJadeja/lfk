@@ -1,6 +1,8 @@
 package app
 
 import (
+	"fmt"
+
 	"github.com/janosmiko/lfk/internal/ui"
 )
 
@@ -9,17 +11,24 @@ import (
 var overlayContextPickerScrollPos int
 
 // renderOverlayContextPicker renders the context picker as a standard
-// centered list overlay. The "current" marker sits in the description column.
+// centered list overlay. The "current" marker sits in the description column
+// and the checkbox shows the contexts marked for a union view.
 func (m Model) renderOverlayContextPicker() (string, int, int) {
 	w, h := min(60, m.width-10), min(20, m.height-6)
 	src := m.filteredOverlayItems()
 	items := make([]ui.OverlayListItem, len(src))
 	for i, it := range src {
-		items[i] = ui.OverlayListItem{Name: it.Name, Description: it.Status}
+		items[i] = ui.OverlayListItem{Name: it.Name, Description: it.Status, Selected: m.contextPickerMarked[it.Name]}
+	}
+	subtitle := ""
+	if n := len(m.contextPickerMarked); n > 0 {
+		subtitle = fmt.Sprintf("%d marked", n)
 	}
 	const maxVisible = 15
 	content := ui.RenderOverlayList(items, ui.OverlayListConfig{
 		Title:           "Select Context",
+		Subtitle:        subtitle,
+		MultiSelect:     true,
 		Cursor:          m.overlayCursor,
 		Filterable:      true,
 		Filter:          m.overlayFilter.Value,
@@ -47,7 +56,8 @@ func (m Model) overlayHintBarContextPicker() string {
 	return m.renderHints([]ui.HintEntry{
 		{Key: "j/k", Desc: "navigate"},
 		{Key: "g/G", Desc: "top/bottom"},
-		{Key: "enter", Desc: "switch"},
+		{Key: "space", Desc: "mark"},
+		{Key: "enter", Desc: "switch / open marked"},
 		{Key: "/", Desc: "filter"},
 		{Key: "esc", Desc: "close"},
 	})

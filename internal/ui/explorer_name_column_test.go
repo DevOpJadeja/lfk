@@ -136,3 +136,29 @@ func TestRenderTable_NameHiddenDropsColumn(t *testing.T) {
 	assert.NotContains(t, masked, "NAME", "NAME header dropped when Name hidden")
 	assert.NotContains(t, out, "alpha-pod", "name value not rendered when Name hidden")
 }
+
+func TestOrderedColumnKeys_ContextLeadsInUnionView(t *testing.T) {
+	prevScroll, prevOrder := ActiveMiddleScroll, ActiveColumnOrder
+	defer func() { ActiveMiddleScroll, ActiveColumnOrder = prevScroll, prevOrder }()
+	ActiveMiddleScroll = -1
+	ActiveColumnOrder = nil
+
+	// hasName, hasContext, hasNs, hasReady, hasRestarts, hasStatus, hasAge
+	got := orderedColumnKeys(true, true, true, false, false, true, true, nil)
+	assert.Equal(t, []string{"Context", "Name", "Namespace", "Status", "Age"}, got)
+
+	extras := []extraColumn{{key: KindColumnName}}
+	got = orderedColumnKeys(true, true, true, false, false, false, false, extras)
+	assert.Equal(t, []string{"Context", "Name", KindColumnName, "Namespace"}, got,
+		"KIND still follows Name")
+}
+
+func TestOrderedColumnKeys_SavedOrderWinsOverContextDefault(t *testing.T) {
+	prevScroll, prevOrder := ActiveMiddleScroll, ActiveColumnOrder
+	defer func() { ActiveMiddleScroll, ActiveColumnOrder = prevScroll, prevOrder }()
+	ActiveMiddleScroll = 0
+	ActiveColumnOrder = []string{"Name", "Namespace", "Context"}
+
+	got := orderedColumnKeys(true, true, true, false, false, false, false, nil)
+	assert.Equal(t, []string{"Name", "Namespace", "Context"}, got)
+}

@@ -341,10 +341,6 @@ func (m Model) executeNamespaceCommand(namespaces []string) (tea.Model, tea.Cmd)
 		// No arguments: jump to Namespaces resource type.
 		return m.executeResourceJump("namespaces")
 	}
-	if m.unionMode && len(namespaces) != 1 {
-		m.setStatusMessage("Union mode supports exactly one namespace", true)
-		return m, scheduleStatusClear()
-	}
 	m.allNamespaces = false
 	m.selectedNamespaces = make(map[string]bool, len(namespaces))
 	for _, ns := range namespaces {
@@ -458,10 +454,6 @@ func (m Model) executeResourceJump(input string) (tea.Model, tea.Cmd) {
 	// Optional namespace arguments (one or more).
 	if len(fields) >= 2 {
 		namespaces := fields[1:]
-		if m.unionMode && len(namespaces) != 1 {
-			m.setStatusMessage("Union mode supports exactly one namespace", true)
-			return m, scheduleStatusClear()
-		}
 		m.allNamespaces = false
 		m.selectedNamespaces = make(map[string]bool, len(namespaces))
 		for _, ns := range namespaces {

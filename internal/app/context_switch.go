@@ -22,6 +22,9 @@ type keptContextView struct {
 	// only hovers typeRef at the resource-type level.
 	descend  bool
 	itemName string
+	// itemCluster is the context the row came from. A union view can hold
+	// a same-named row in several clusters, so landing there prefers it.
+	itemCluster string
 	// sortColumn/sortAscending carry the list's sort. Empty column means
 	// there is no sort to carry (type list, or deeper than the list).
 	sortColumn    string
@@ -53,16 +56,7 @@ func (m Model) switchContextKeepingView(target string) (tea.Model, tea.Cmd) {
 	// empty old context; remember the scope we are leaving here instead.
 	m.rememberScope(m.nav.Context)
 
-	// Unwind to the cluster list the way the LevelCluster key does, so each
-	// level's cursor and filter are saved exactly as manual navigation would.
-	for m.nav.Level > model.LevelClusters {
-		before := m.nav.Level
-		ret, _ := m.navigateParent()
-		m = ret.(Model)
-		if m.nav.Level == before {
-			break
-		}
-	}
+	m = m.unwindToClusters()
 	if !m.selectContextRow(target) {
 		m.setStatusMessage("Unknown context: "+target, true)
 		return m, scheduleStatusClear()
@@ -86,11 +80,29 @@ func (m Model) switchContextKeepingView(target string) (tea.Model, tea.Cmd) {
 	return mdl, tea.Batch(enterCmd, landCmd)
 }
 
+// unwindToClusters walks back to the cluster list the way the LevelCluster
+// key does, so each level's cursor and filter are saved exactly as manual
+// navigation would. A picker-started union view is left on the way.
+func (m Model) unwindToClusters() Model {
+	for m.nav.Level > model.LevelClusters {
+		before := m.nav.Level
+		ret, _ := m.navigateParent()
+		m = ret.(Model)
+		if m.nav.Level == before {
+			break
+		}
+	}
+	return m
+}
+
 // ctxSwitchState is the context picker's filter flag plus what a `:ctx`
 // switch still has to apply once async data arrives. Embedded in Model, so
 // the fields read as m.<field>.
 type ctxSwitchState struct {
 	contextPickerFilterMode bool // true while typing in the context picker's filter
+	// contextPickerMarked holds the contexts marked with Space in the picker.
+	// Two or more open a union view (context_picker_union.go).
+	contextPickerMarked map[string]bool
 	// ctxSwitchAwaitingDiscovery holds the view a `:ctx` switch wants to keep
 	// when the target context's resource types are not known yet. Consumed by
 	// updateAPIResourceDiscovery (see context_switch.go).
@@ -122,9 +134,13 @@ func (m *Model) captureKeptView(target string) keptContextView {
 		kept.typeRef = m.nav.ResourceType.ResourceRef()
 		kept.typeName = model.DisplayNameFor(m.nav.ResourceType)
 		kept.descend = true
+		kept.itemCluster = m.nav.Context
 		if m.nav.Level == model.LevelResources {
 			if sel := m.selectedMiddleItem(); sel != nil {
 				kept.itemName = sel.Name
+				if sel.ClusterName != "" {
+					kept.itemCluster = sel.ClusterName
+				}
 			}
 			// Deeper levels sort a different (child) list, so only the
 			// resource list's own sort is carried.
@@ -207,6 +223,9 @@ func (m Model) landOnKeptView(kept keptContextView) (tea.Model, tea.Cmd) {
 		mdl, cmd := m.teleportToResourceType(rt, kept.itemName)
 		landed := mdl.(Model)
 		landed.applyKeptSort(kept)
+		if landed.unionMode {
+			landed.pendingTargetCluster = kept.itemCluster
+		}
 		return landed, cmd
 	}
 	for _, item := range m.middleItems {
@@ -240,7 +259,8 @@ func (m Model) replayContextSwitchAfterDiscovery(msgContext string) (Model, tea.
 		return m, nil, false
 	}
 	m.ctxSwitchAwaitingDiscovery = nil
-	if m.nav.Context != msgContext || m.nav.Level != model.LevelResourceTypes || len(m.middleItems) == 0 {
+	// activeContext resolves a union view to its discovery member.
+	if m.activeContext() != msgContext || m.nav.Level != model.LevelResourceTypes || len(m.middleItems) == 0 {
 		return m, nil, false
 	}
 	mdl, cmd := m.landOnKeptView(*kept)

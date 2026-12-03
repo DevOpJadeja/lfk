@@ -199,9 +199,9 @@ type Model struct {
 	statusMessageExp time.Time // when message expires
 	statusMessageTip bool      // true when the message is a startup tip (dismiss on keypress)
 
-	pendingTarget string // when set, resources load selects this item by name
-	// pendingTargetNamespace narrows pendingTarget to one ns (empty = name-only).
-	pendingTargetNamespace string
+	pendingTarget          string // when set, resources load selects this item by name
+	pendingTargetNamespace string // narrows pendingTarget to one ns (empty = name-only)
+	pendingTargetCluster   string // prefers the pendingTarget row of this cluster in a union view
 
 	// pendingG: vim 'gg' -> next 'g' jumps to top. whichKey: popup + leader-panel state.
 	pendingG bool
