@@ -241,10 +241,6 @@ func (m Model) handleExplorerActionKeyAllNamespaces() (tea.Model, tea.Cmd, bool)
 		m.setStatusMessage("Namespace selection requires a selected context", true)
 		return m, scheduleStatusClear(), true
 	}
-	if m.unionMode {
-		m.setStatusMessage("Union mode supports exactly one namespace", true)
-		return m, scheduleStatusClear(), true
-	}
 	beforeScope := m.captureNamespaceScope()
 	m.allNamespaces = !m.allNamespaces
 	if m.allNamespaces {

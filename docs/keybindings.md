@@ -187,7 +187,7 @@ Terminal pods (Succeeded/Failed) older than 1h are still flagged but the reason 
 | `N` | Jump to previous search match | `prev_match` |
 | `Esc` | Clear filter / cancel search | |
 | `\` | Open namespace selector (then `.` to filter to current item's namespace) | `namespace_selector` |
-| `\|` | Open the context picker: filterable list of kube contexts, `Enter` switches to the highlighted one (disabled in union view) | `context_picker` |
+| `\|` | Open the context picker: filterable list of kube contexts. `Enter` switches to the highlighted one; `Space` marks contexts, and `Enter` with two or more marked opens a [union view](union-context.md) of them (not available in a union view started from the command line) | `context_picker` |
 | `A` | Toggle all-namespaces mode (also works inside the namespace selector — clears individual selections and enables all-ns) | `all_namespaces` |
 | `g\` | Jump to previous namespace (swaps the scope back and forth) | `previous_namespace` |
 | `w` | Wrap: narrow the scope to the focused resource's namespace (e.g. on a pod in `k8ssandra`, list every pod in `k8ssandra`). `g\` returns to the previous scope | `wrap_namespace` |

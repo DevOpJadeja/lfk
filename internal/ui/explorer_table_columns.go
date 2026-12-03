@@ -39,15 +39,17 @@ const KindColumnName = "KIND"
 // other column; hasName=false omits it.
 func orderedColumnKeys(hasName, hasContext, hasNs, hasReady, hasRestarts, hasStatus, hasAge bool, extraCols []extraColumn) []string {
 	defaults := make([]string, 0, 7+len(extraCols))
+	// Union rows lead with their source context so rows from different
+	// clusters group visually before the name.
+	if hasContext {
+		defaults = append(defaults, "Context")
+	}
 	if hasName {
 		defaults = append(defaults, "Name")
 	}
 	hasKind := slices.ContainsFunc(extraCols, func(ec extraColumn) bool { return ec.key == KindColumnName })
 	if hasKind {
 		defaults = append(defaults, KindColumnName)
-	}
-	if hasContext {
-		defaults = append(defaults, "Context")
 	}
 	if hasNs {
 		defaults = append(defaults, "Namespace")

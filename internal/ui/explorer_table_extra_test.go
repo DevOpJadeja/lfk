@@ -45,8 +45,9 @@ func TestRenderTable_UnionCursorRowKeepsHighlightPastColorTile(t *testing.T) {
 	if !assert.NotEmpty(t, selOpen, "test setup: SelectedStyle must emit SGR open codes under a color profile") {
 		return
 	}
-	nameIdx := strings.Index(out, "pod-a")
-	if !assert.GreaterOrEqual(t, nameIdx, 0, "cursor row must contain the item name") {
+	// The CONTEXT cell leads the row, so it directly follows the tile.
+	nameIdx := strings.Index(out, "prod")
+	if !assert.GreaterOrEqual(t, nameIdx, 0, "cursor row must contain the context cell") {
 		return
 	}
 	// The colored tile ends with an SGR reset immediately before the row
@@ -62,7 +63,7 @@ func TestRenderTable_UnionCursorRowKeepsHighlightPastColorTile(t *testing.T) {
 	gap := beforeName[tileReset+len(reset):]
 	assert.Equalf(t, selOpen, gap,
 		"after the colored tile's reset the selection style must be re-asserted so the "+
-			"cursor highlight covers the row content; cursor render was %q", out[:nameIdx+len("pod-a")])
+			"cursor highlight covers the row content; cursor render was %q", out[:nameIdx+len("prod")])
 }
 
 func TestRenderTable(t *testing.T) {

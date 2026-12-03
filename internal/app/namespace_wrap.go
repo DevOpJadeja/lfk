@@ -14,10 +14,6 @@ func (m Model) wrapToFocusedNamespace() (tea.Model, tea.Cmd) {
 		m.setStatusMessage("Namespace selection requires a selected context", true)
 		return m, scheduleStatusClear()
 	}
-	if m.unionMode {
-		m.setStatusMessage("Union mode supports exactly one namespace", true)
-		return m, scheduleStatusClear()
-	}
 	sel := m.selectedMiddleItem()
 	if sel == nil || sel.Namespace == "" {
 		m.setStatusMessage("No namespaced resource selected to wrap to", true)
@@ -35,5 +31,5 @@ func (m Model) wrapToFocusedNamespace() (tea.Model, tea.Cmd) {
 
 // wkWrapNamespaceAvailable mirrors wrapToFocusedNamespace's guards.
 func wkWrapNamespaceAvailable(c *wkCtx) bool {
-	return wkNotAtClusters(c) && !c.m.unionMode && c.sel != nil && c.sel.Namespace != ""
+	return wkNotAtClusters(c) && c.sel != nil && c.sel.Namespace != ""
 }

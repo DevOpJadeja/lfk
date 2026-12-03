@@ -578,7 +578,7 @@ The fullscreen viewers (YAML, diff, describe, log, events) honor the shared `sea
 | `secret_editor` | `e` | Secret/ConfigMap editor |
 | `column_toggle` | `,` | Column visibility toggle |
 | `session_manager` | `C` | Open the session manager (save/switch/delete named workspace sessions). |
-| `context_picker` | `\|` | Open the context picker (filterable list of kube contexts; disabled in union view). |
+| `context_picker` | `\|` | Open the context picker (filterable list of kube contexts; `Space` marks several to open a union view of them; not available in a union view started from the command line). |
 | `toggle_wrap` | `>` | Toggle line wrapping in the YAML, diff, describe, log, and event viewers. |
 | `toggle_line_numbers` | `#` | Toggle line numbers (diff, log viewers). |
 | `toggle_fold` | `z` | Toggle fold on the section/region under the cursor (YAML, diff viewers). |

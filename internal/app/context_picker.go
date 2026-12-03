@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -8,15 +9,18 @@ import (
 	"github.com/janosmiko/lfk/internal/model"
 )
 
-// Context picker: a centered, filterable single-select overlay listing the
-// kubeconfig contexts (opened by kb.ContextPicker, default "|"). Selecting a
-// context hands off to executeContextCommand, the same path `:ctx <name>`
-// takes, so both entry points switch contexts identically.
+// Context picker: a centered, filterable overlay listing the kubeconfig
+// contexts (opened by kb.ContextPicker, default "|"). Selecting one context
+// hands off to executeContextCommand, the same path `:ctx <name>` takes, so
+// both entry points switch contexts identically. Marking several with Space
+// opens a union view of them (context_picker_union.go).
 
 // openContextPicker populates the overlay with every known context and parks
-// the cursor on the active one. Refused in union mode, mirroring `:ctx`.
+// the cursor on the active one. In a picker-started union view the members
+// come pre-marked; a union started from the CLI cannot be left, so it is
+// refused there, mirroring `:ctx`.
 func (m Model) openContextPicker() (tea.Model, tea.Cmd) {
-	if m.unionMode {
+	if m.unionMode && !m.unionStartedFromPicker {
 		m.setStatusMessage(":ctx is disabled in union view", true)
 		return m, scheduleStatusClear()
 	}
@@ -26,6 +30,10 @@ func (m Model) openContextPicker() (tea.Model, tea.Cmd) {
 		return m, scheduleStatusClear()
 	}
 	current := m.activeContext()
+	if m.unionMode {
+		current = ""
+	}
+	marked := m.unionMemberMarks()
 	items := make([]model.Item, len(names))
 	cursor := 0
 	for i, name := range names {
@@ -35,6 +43,10 @@ func (m Model) openContextPicker() (tea.Model, tea.Cmd) {
 			cursor = i
 		}
 	}
+	if first := slices.IndexFunc(names, func(n string) bool { return marked[n] }); first >= 0 {
+		cursor = first
+	}
+	m.contextPickerMarked = marked
 	m.overlayItems = items
 	m.overlayFilter.Clear()
 	m.contextPickerFilterMode = false
@@ -68,10 +80,9 @@ func (m Model) handleContextPickerNormalMode(msg tea.KeyPressMsg) (tea.Model, te
 		}
 		return m.closeCurrentOverlay()
 	case "enter":
-		if m.overlayCursor < 0 || m.overlayCursor >= len(items) {
-			return m, nil
-		}
-		return m.selectContextFromPicker(items[m.overlayCursor].Name)
+		return m.applyContextPickerSelection(items)
+	case "space":
+		return m.toggleContextPickerMark(items)
 	case "/":
 		m.contextPickerFilterMode = true
 		m.overlayFilter.Clear()
@@ -144,12 +155,22 @@ func (m Model) handleContextPickerFilterMode(msg tea.KeyPressMsg) (tea.Model, te
 // selectContextFromPicker closes the picker and switches to name. Picking the
 // context already in view is a no-op close; at the cluster picker no context
 // is in view yet, so any pick (including the kubeconfig default) navigates.
+// From a union view it leaves the union for that one context.
 func (m Model) selectContextFromPicker(name string) (tea.Model, tea.Cmd) {
-	m.overlay = overlayNone
-	m.overlayFilter.Clear()
-	m.contextPickerFilterMode = false
+	m = m.closeContextPicker()
 	if m.nav.Level != model.LevelClusters && name == m.nav.Context {
 		return m, nil
 	}
+	if m.unionMode {
+		return m.switchContextKeepingView(name)
+	}
 	return m.executeContextCommand(name)
+}
+
+func (m Model) closeContextPicker() Model {
+	m.overlay = overlayNone
+	m.overlayFilter.Clear()
+	m.contextPickerFilterMode = false
+	m.contextPickerMarked = nil
+	return m
 }

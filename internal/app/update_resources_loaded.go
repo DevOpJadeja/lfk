@@ -168,9 +168,16 @@ func (m Model) updateResourcesLoaded(msg resourcesLoadedMsg) (tea.Model, tea.Cmd
 // the prior row, preferring the exact cluster in union mode.
 func (m *Model) restoreCursorAfterLoad(prevName, prevNs, prevExtra, prevKind, prevCluster string) {
 	if m.pendingTarget != "" {
-		target, targetNs := m.pendingTarget, m.pendingTargetNamespace
+		target, targetNs, targetCluster := m.pendingTarget, m.pendingTargetNamespace, m.pendingTargetCluster
 		m.pendingTarget = ""
 		m.pendingTargetNamespace = ""
+		m.pendingTargetCluster = ""
+		for i, item := range m.visibleMiddleItems() {
+			if targetCluster != "" && item.Name == target && item.ClusterName == targetCluster {
+				m.setCursor(i)
+				return
+			}
+		}
 		for i, item := range m.visibleMiddleItems() {
 			if item.Name == target && (targetNs == "" || item.Namespace == targetNs) {
 				m.setCursor(i)
@@ -514,6 +521,9 @@ func (m Model) updateNamespacesLoaded(msg namespacesLoadedMsg) (tea.Model, tea.C
 	if isContextCanceled(msg.err) {
 		return m, nil
 	}
+	if msg.err != nil && m.isUnionNamespaceOverlayReply(msg.context) {
+		return m.unionNamespaceOverlayError(msg)
+	}
 	if msg.err != nil {
 		m, _ = m.checkNamespacesAfterContextSwitch(msg)
 		m.err = msg.err
@@ -549,6 +559,10 @@ func (m Model) updateNamespacesLoaded(msg namespacesLoadedMsg) (tea.Model, tea.C
 		// The carried-over scope changed, so the overlay (if open) must
 		// not be reseeded from a stale selection either.
 		return m, nsCheckCmd
+	}
+	if m.isUnionNamespaceOverlayReply(msg.context) {
+		m.refreshUnionNamespaceOverlay()
+		return m, nil
 	}
 	// Silent loads are background cache refreshes (stale-while-revalidate
 	// after an overlay open, session restore, `:ctx` switch). They must

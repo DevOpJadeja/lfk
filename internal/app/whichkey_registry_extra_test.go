@@ -489,8 +489,8 @@ func TestAvailableWhichKeyActions_PreviousNamespaceRequiresRecordedScope(t *test
 		t.Fatal("previous namespace must be offered once a scope is recorded")
 	}
 	m.unionMode = true
-	if slices.Contains(whichKeyLabels(m), "Previous namespace") {
-		t.Fatal("previous namespace must be hidden in union mode")
+	if !slices.Contains(whichKeyLabels(m), "Previous namespace") {
+		t.Fatal("previous namespace is offered in union mode too")
 	}
 }
 

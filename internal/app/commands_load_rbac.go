@@ -43,16 +43,22 @@ func (m Model) loadRoleRules(rules []k8s.AccessRule) tea.Cmd {
 	)
 }
 
+// canINamespace is the namespace the Can-I browser checks: the scoped
+// namespace, or "default" while every namespace is in view.
+func (m Model) canINamespace() string {
+	if m.allNamespaces || m.namespace == "" {
+		return "default"
+	}
+	return m.namespace
+}
+
 func (m Model) loadCanIRules() tea.Cmd {
 	client := m.client
 	if m.isUnionSentinel() {
 		return m.loadCanIRulesUnion(client)
 	}
 	ctx := m.effectiveContext()
-	ns := m.namespace
-	if m.allNamespaces || ns == "" {
-		ns = "default"
-	}
+	ns := m.canINamespace()
 	subject := m.canISubject
 	if subject != "" && strings.HasPrefix(subject, "system:serviceaccount:") {
 		return m.scheduleK8sCall(
@@ -109,7 +115,7 @@ func canIRulesForContext(
 
 func (m Model) loadCanIRulesUnion(client *k8s.Client) tea.Cmd {
 	contexts := append([]string(nil), m.unionContexts...)
-	ns := m.namespace
+	ns := m.canINamespace()
 	subject := m.canISubject
 	return m.scheduleK8sCall(
 		scheduler.PriorityCritical,

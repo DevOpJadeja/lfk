@@ -502,7 +502,7 @@ func wkJumpBackAvailable(c *wkCtx) bool {
 // (namespace_history.go): a selected context, single-namespace mode, and a
 // recorded previous scope.
 func wkPreviousNamespaceAvailable(c *wkCtx) bool {
-	return wkNotAtClusters(c) && !c.m.unionMode && c.m.previousNsScope != nil
+	return wkNotAtClusters(c) && c.m.previousNsScope != nil
 }
 
 // wkJumpOwnerAvailable mirrors handleExplorerActionKeyJumpOwner

@@ -91,7 +91,6 @@ func TestWrapNamespace_Rejected(t *testing.T) {
 		}},
 		{"empty list", func(m *Model) { m.middleItems = nil }},
 		{"clusters level", func(m *Model) { m.nav.Level = model.LevelClusters }},
-		{"union mode", func(m *Model) { m.unionMode = true }},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -129,4 +128,19 @@ func bindWatchModeForTest(t *testing.T) ui.Keybindings {
 	t.Cleanup(func() { ui.ActiveKeybindings = prev })
 	ui.ActiveKeybindings.WatchMode = "V"
 	return ui.ActiveKeybindings
+}
+
+func TestWrapNamespace_WorksInUnionView(t *testing.T) {
+	m := wrapTestModel()
+	m.unionMode = true
+	m.unionContexts = []string{"blue", "green"}
+	m.nav.Context = UnionContextSentinel
+	sel := m.selectedMiddleItem()
+	require.NotNil(t, sel)
+
+	out, _ := m.wrapToFocusedNamespace()
+	got := out.(Model)
+
+	assert.False(t, got.statusMessageErr)
+	assert.Equal(t, map[string]bool{sel.Namespace: true}, got.selectedNamespaces)
 }

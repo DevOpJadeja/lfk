@@ -33,6 +33,7 @@ func (m *Model) abandonSessionRestore() {
 	m.restoringSession = false
 	m.pendingTarget = ""
 	m.pendingTargetNamespace = ""
+	m.pendingTargetCluster = ""
 	m.dropDeferredSessionRestore()
 }
 

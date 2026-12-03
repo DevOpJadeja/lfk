@@ -90,10 +90,6 @@ func (m Model) jumpToPreviousNamespace() (tea.Model, tea.Cmd) {
 		m.setStatusMessage("Namespace selection requires a selected context", true)
 		return m, scheduleStatusClear()
 	}
-	if m.unionMode {
-		m.setStatusMessage("Union mode supports exactly one namespace", true)
-		return m, scheduleStatusClear()
-	}
 	if m.previousNsScope == nil {
 		m.setStatusMessage("No previous namespace to jump to", true)
 		return m, scheduleStatusClear()

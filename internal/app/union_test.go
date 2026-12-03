@@ -1156,82 +1156,73 @@ func TestNewTab_BlockedInUnionMode(t *testing.T) {
 	assert.Contains(t, result.statusMessage, "union view")
 }
 
-func TestUnionModeBlocksAllNamespaceToggles(t *testing.T) {
+func TestUnionModeTogglesAllNamespaces(t *testing.T) {
 	m := baseModelWithFakeClient()
 	m.unionMode = true
+	m.unionContexts = []string{"blue", "green"}
 	m.nav.Context = UnionContextSentinel
 	m.namespace = "cloud-cd"
 	m.selectedNamespaces = map[string]bool{"cloud-cd": true}
 
-	mdl, cmd, handled := m.handleExplorerActionKeyAllNamespaces()
+	mdl, _, handled := m.handleExplorerActionKeyAllNamespaces()
 	result := mdl.(Model)
 	assert.True(t, handled)
-	assert.NotNil(t, cmd)
-	assert.False(t, result.allNamespaces)
-	assert.Equal(t, map[string]bool{"cloud-cd": true}, result.selectedNamespaces)
-	assert.Contains(t, result.statusMessage, "exactly one namespace")
+	assert.True(t, result.allNamespaces)
+	assert.Empty(t, result.effectiveNamespace())
+	assert.False(t, result.statusMessageErr)
 }
 
-func TestUnionNamespaceSelectorOmitsAllNamespaces(t *testing.T) {
+func TestUnionNamespaceSelectorListsAllNamespacesRow(t *testing.T) {
 	m := baseModelWithFakeClient()
 	m.unionMode = true
 
-	items := m.namespaceSelectorItems([]model.Item{
-		{Name: "cloud-cd"},
-		{Name: "default"},
-	})
+	items := m.namespaceSelectorItems([]model.Item{{Name: "cloud-cd"}, {Name: "default"}})
+	require.Len(t, items, 3)
+	assert.Equal(t, "all", items[0].Status)
 
-	require.Len(t, items, 2)
-	for _, item := range items {
-		assert.NotEqual(t, "all", item.Status)
-	}
+	m.unionMode = false
+	m.pendingUnionSetName = "blue-green"
+	items = m.namespaceSelectorItems([]model.Item{{Name: "cloud-cd"}, {Name: "default"}})
+	assert.Len(t, items, 2, "the union-set namespace picker still takes exactly one namespace")
 }
 
-func TestUnionNamespaceOverlayBlocksMultiNamespaceKeys(t *testing.T) {
+func TestUnionNamespaceOverlayAllowsMultiNamespaceKeys(t *testing.T) {
 	m := baseModelWithFakeClient()
 	m.unionMode = true
+	m.unionContexts = []string{"blue", "green"}
 	m.nav.Context = UnionContextSentinel
 	m.overlay = overlayNamespace
-	m.overlayItems = []model.Item{{Name: "cloud-cd"}, {Name: "default"}}
-	m.overlayCursor = 0
+	m.overlayItems = []model.Item{{Name: "All Namespaces", Status: "all"}, {Name: "cloud-cd"}, {Name: "default"}}
 	m.namespace = "cloud-cd"
 	m.selectedNamespaces = map[string]bool{"cloud-cd": true}
 
-	mdl, cmd := m.handleNamespaceOverlayKey(keyMsg(" "))
+	m.overlayCursor = 2
+	mdl, _ := m.handleNamespaceOverlayKey(keyMsg(" "))
 	result := mdl.(Model)
-	assert.NotNil(t, cmd)
-	assert.False(t, result.allNamespaces)
-	assert.Equal(t, map[string]bool{"cloud-cd": true}, result.selectedNamespaces)
-	assert.Contains(t, result.statusMessage, "exactly one namespace")
+	assert.Equal(t, map[string]bool{"cloud-cd": true, "default": true}, result.selectedNamespaces)
 
-	mdl, cmd = m.handleNamespaceOverlayKey(keyMsg(ui.ActiveKeybindings.AllNamespaces))
+	mdl, _ = result.handleNamespaceOverlayKey(keyMsg(ui.ActiveKeybindings.AllNamespaces))
 	result = mdl.(Model)
-	assert.NotNil(t, cmd)
-	assert.False(t, result.allNamespaces)
-	assert.Equal(t, map[string]bool{"cloud-cd": true}, result.selectedNamespaces)
-	assert.Contains(t, result.statusMessage, "exactly one namespace")
+	assert.True(t, result.allNamespaces)
+	assert.Nil(t, result.selectedNamespaces)
 }
 
-func TestUnionCommandBarBlocksMultiNamespaceInputs(t *testing.T) {
+func TestUnionCommandBarAcceptsMultipleNamespaces(t *testing.T) {
 	m := baseModelWithFakeClient()
 	m.unionMode = true
+	m.unionContexts = []string{"blue", "green"}
 	m.nav.Context = UnionContextSentinel
 	m.namespace = "cloud-cd"
 	m.selectedNamespaces = map[string]bool{"cloud-cd": true}
 
-	mdl, cmd := m.executeBuiltinCommand("ns cloud-cd default")
+	mdl, _ := m.executeBuiltinCommand("ns cloud-cd default")
 	result := mdl.(Model)
-	assert.NotNil(t, cmd)
-	assert.Equal(t, "cloud-cd", result.namespace)
-	assert.Equal(t, map[string]bool{"cloud-cd": true}, result.selectedNamespaces)
-	assert.Contains(t, result.statusMessage, "exactly one namespace")
+	assert.Equal(t, map[string]bool{"cloud-cd": true, "default": true}, result.selectedNamespaces)
+	assert.False(t, result.statusMessageErr)
 
-	mdl, cmd = m.executeResourceJump("pods cloud-cd default")
+	mdl, _ = m.executeResourceJump("pods cloud-cd default")
 	result = mdl.(Model)
-	assert.NotNil(t, cmd)
-	assert.Equal(t, "cloud-cd", result.namespace)
-	assert.Equal(t, map[string]bool{"cloud-cd": true}, result.selectedNamespaces)
-	assert.Contains(t, result.statusMessage, "exactly one namespace")
+	assert.Equal(t, map[string]bool{"cloud-cd": true, "default": true}, result.selectedNamespaces)
 }
 
 func TestUnionSentinelBlocksSingleClusterDirectEditors(t *testing.T) {

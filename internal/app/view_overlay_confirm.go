@@ -22,6 +22,7 @@ func (m Model) renderOverlayConfirm() (string, int, int, bool) {
 	if warning == "" {
 		warning = fmt.Sprintf("Delete %s?", m.confirmAction)
 	}
+	warning += m.unionConfirmTarget()
 	w := min(50, m.width-10)
 	// The cascade row only shows for deletes that go through DeleteResource;
 	// it costs two extra rows when present. Width is settled before anything
@@ -55,12 +56,26 @@ func (m Model) renderOverlayConfirm() (string, int, int, bool) {
 		Notes:       notes,
 		WrapWidth:   w - 4,
 	})
-	if len(notes) > 0 || m.pendingAction == execAuthLoginAction {
+	if len(notes) > 0 || m.pendingAction == execAuthLoginAction || m.unionConfirmTarget() != "" {
 		// Measure the wrapped result rather than guessing rows on top of a
 		// base height. Guessing left several blank rows under the text.
 		h = min(max(h, lipgloss.Height(content)), m.height-6)
 	}
 	return content, w, h, true
+}
+
+// unionConfirmTarget names the target row's cluster and namespace in a union
+// view, where a same-named row can sit in several clusters. Bulk confirms
+// list their own targets.
+func (m Model) unionConfirmTarget() string {
+	ctx := m.actionCtx.context
+	if !m.unionMode || m.bulkMode || ctx == "" || ctx == UnionContextSentinel {
+		return ""
+	}
+	if ns := m.actionCtx.namespace; ns != "" {
+		return fmt.Sprintf("\nContext: %s, namespace: %s", ctx, ns)
+	}
+	return "\nContext: " + ctx
 }
 
 // cascadeChoiceRow builds the Cascade row for a confirm box of inner width

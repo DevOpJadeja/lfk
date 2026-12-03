@@ -4,6 +4,16 @@ Union view merges resources from several Kubernetes clusters into a single table
 
 ## Starting a union view
 
+### From the context picker
+
+Open the context picker (`|`), mark each context with `Space`, then press `Enter`. Two or more marked contexts open a union view of them; a single mark just switches to that context. Up to 8 contexts can be marked, and the marks survive filtering with `/`.
+
+The union view keeps what you were looking at: the resource type, the row under the cursor, and the namespace scope (one namespace, several, or all namespaces). Picking from the cluster list with no namespace in scope starts in all-namespaces mode.
+
+Inside a union view started this way, `|` opens the picker again with the members already marked. Change the marks and press `Enter` to switch to the new set of contexts, or leave one mark to go back to a single context. `Esc`/back from the resource types list returns to the cluster list.
+
+### From the command line
+
 Pass `--union-context` once per cluster, along with a namespace:
 
 ```shell
@@ -16,7 +26,7 @@ This opens the chosen resource type from namespace `cloud-cd` across all three c
 |------|---------|
 | `--union-context` | A kubeconfig context to include. Repeat it for each cluster, up to 8. |
 | `--union-set` | Name of a union set defined in config — expands into its contexts and namespace. |
-| `--namespace`, `-n` | Required. Union view fetches a single namespace from every cluster. All-namespaces mode is not available. A `union_sets` entry can supply this instead. |
+| `--namespace`, `-n` | Required. The union view starts in this one namespace; a `union_sets` entry can supply it instead. Once it is open you can widen the scope like in any other view (see [Namespaces](#namespaces)). |
 
 `--union-context` and `--union-set` cannot be combined with `--context`. Unknown context names are reported at startup.
 
@@ -24,7 +34,16 @@ Configured union sets also appear at the top of the cluster picker under a **Uni
 
 ## The context column
 
-Every merged row carries a **Context** column naming its source cluster. It behaves like any other column: sort by it, reorder it, or hide it from the column toggle (`,`). Rows are sorted by name first and context second, so the same resource lines up across clusters.
+Every merged row carries a **Context** column naming its source cluster. It is the first column by default and behaves like any other column: sort by it, reorder it, or hide it from the column toggle (`,`). A saved column order wins over the default position. Rows are sorted by name first and context second, so the same resource lines up across clusters.
+
+## Namespaces
+
+Namespace scoping works the same as in a single cluster:
+
+- `\` opens the namespace selector. It lists the namespaces of every member cluster, so a namespace that exists in only one of them can still be picked. `Space` selects several, `A` (or the **All Namespaces** row) shows every namespace, and `.` narrows to the namespace of the highlighted row.
+- `A` toggles all-namespaces mode, `:ns a b` selects several namespaces, `w` wraps to the focused row's namespace and `g\` jumps back to the previous scope.
+
+A selected namespace that a member cluster does not have simply contributes no rows from that cluster.
 
 ## Named union sets
 
@@ -59,10 +78,10 @@ For the complete schema, available tile colors, and namespace precedence, see [c
 ## Working in a union view
 
 - **Drill-down** — selecting a resource follows it into its own cluster, where navigation, dashboards, and actions behave like a normal single-cluster session. Going back returns to the merged table.
-- **Merged-level actions** — read-only actions (logs, describe, YAML, events) always work. Mutating actions are limited to deleting a Pod, restarting a workload (Deployment, StatefulSet, DaemonSet), and port-forwarding (Pod, Service, Deployment, StatefulSet, DaemonSet). Drill into a resource to do anything else.
+- **Merged-level actions** — read-only actions (logs, describe, YAML, events) always work. Mutating actions are limited to deleting a Pod, restarting a workload (Deployment, StatefulSet, DaemonSet), and port-forwarding (Pod, Service, Deployment, StatefulSet, DaemonSet). Drill into a resource to do anything else. Confirmation prompts name the row's context and namespace, since the same name can appear in several clusters.
 - **Dashboards** — the Cluster and Monitoring dashboards list the member clusters instead of aggregating. The preview pane shows the selected member's dashboard. Enter switches to that cluster.
 - **Can-I RBAC browser** — `U` checks permissions across every member cluster at once.
-- **Bookmarks and pinned groups** — available for named union sets. Ad-hoc `--union-context` sessions have no saved name, so they cannot pin CRD groups or use context-aware bookmarks.
+- **Bookmarks and pinned groups** — available for named union sets. A union-set bookmark records exactly one namespace. Ad-hoc `--union-context` sessions have no saved name, so they cannot pin CRD groups or use context-aware bookmarks.
 - **Sessions** — union view is always started explicitly. lfk never reopens it automatically on the next launch.
 
 ## Limitations

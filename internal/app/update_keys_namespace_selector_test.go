@@ -230,19 +230,20 @@ func TestHandleNamespaceOverlay_QuickFilterNoNamespaceIsNoOp(t *testing.T) {
 // TestHandleNamespaceOverlay_QuickFilterInertInUnionMode verifies the quick
 // filter does nothing in union mode, which enforces its own single-namespace
 // rules.
-func TestHandleNamespaceOverlay_QuickFilterInertInUnionMode(t *testing.T) {
+func TestHandleNamespaceOverlay_QuickFilterWorksInUnionMode(t *testing.T) {
 	m := nsSelectorModel()
 	m.unionMode = true
 	m.allNamespaces = true
-	m.middleItems = []model.Item{{Name: "pod-a", Kind: "Pod", Namespace: "team-alpha"}}
+	m.middleItems = []model.Item{{Name: "pod-a", Kind: "Pod", Namespace: "team-alpha", ClusterName: "blue"}}
 	m.setCursor(0)
 	m.overlay = overlayNamespace
 
 	ret, _ := m.handleNamespaceOverlayKey(runeKey('.'))
 	result := ret.(Model)
 
-	assert.Equal(t, overlayNamespace, result.overlay, "union mode must leave the overlay open")
-	assert.True(t, result.allNamespaces, "union mode quick filter must not change scope")
+	assert.Equal(t, overlayNone, result.overlay)
+	assert.False(t, result.allNamespaces)
+	assert.Equal(t, map[string]bool{"team-alpha": true}, result.selectedNamespaces)
 }
 
 // TestHandleNamespaceOverlay_RefreshReloads verifies the in-overlay refresh
