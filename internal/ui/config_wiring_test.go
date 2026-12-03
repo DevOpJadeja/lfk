@@ -105,6 +105,11 @@ keybindings:
   which_key_leader: ctrl+k
 resource_columns:
   Pod: [IP, Node]
+children:
+  Task:
+    - kind: Job
+      selector: "example.com/task-uid={{.uid}}"
+      all_namespaces: true
 views:
   deployment:
     columns: [Name]
@@ -180,6 +185,7 @@ union_sets:
 clusters:
   ctx1:
     read_only: true
+    login_command: "aws sso login --profile prod"
     k8s_client_qps: 33
     k8s_client_burst: 66
     resource_columns:
@@ -335,6 +341,9 @@ func TestLoadConfig_AllSettingsWired(t *testing.T) {
 
 	// Top-level maps (applyConfigMaps).
 	assert.Equal(t, []string{"IP", "Node"}, ConfigResourceColumns["pod"], "resource_columns")
+	require.Contains(t, ConfigChildren, "task", "children")
+	require.Len(t, ConfigChildren["task"], 1, "children rules")
+	assert.Equal(t, ChildRule{Kind: "Job", Selector: "example.com/task-uid={{.uid}}", AllNamespaces: true}, ConfigChildren["task"][0], "children rule")
 	require.Contains(t, ConfigViews, "deployment", "views")
 	require.NotNil(t, ConfigViews["deployment"])
 	require.Contains(t, ConfigCustomActions, "Pod", "custom_actions")
@@ -348,6 +357,7 @@ func TestLoadConfig_AllSettingsWired(t *testing.T) {
 
 	// Per-cluster overrides (clusters.<ctx>.*).
 	assert.True(t, ConfigClusterReadOnly["ctx1"], "clusters.read_only")
+	assert.Equal(t, "aws sso login --profile prod", ConfigClusterLoginCommand["ctx1"], "clusters.login_command")
 	assert.Equal(t, 33, ConfigClusterK8sClientQPS["ctx1"], "clusters.k8s_client_qps")
 	assert.Equal(t, 66, ConfigClusterK8sClientBurst["ctx1"], "clusters.k8s_client_burst")
 	assert.Equal(t, []string{"IP", "Node"}, ConfigClusterResourceColumns["ctx1"]["pod"], "clusters.resource_columns")
@@ -522,6 +532,7 @@ var wiringCoveredFields = map[string]string{
 	"abbreviations":              "TestLoadConfig_AllSettingsWired",
 	"icons":                      "TestLoadConfig_AllSettingsWired",
 	"resource_columns":           "TestLoadConfig_AllSettingsWired",
+	"children":                   "TestLoadConfig_AllSettingsWired + config_children_test.go",
 	"views":                      "TestLoadConfig_AllSettingsWired",
 	"dashboard":                  "TestLoadConfig_AllSettingsWired",
 	"custom_actions":             "TestLoadConfig_AllSettingsWired",
@@ -709,6 +720,7 @@ func snapshotAllConfigGlobals(t *testing.T) func() {
 	origQPS := ConfigK8sClientQPS
 	origBurst := ConfigK8sClientBurst
 	origResCols := ConfigResourceColumns
+	origChildren := ConfigChildren
 	origViews := ConfigViews
 	origCustom := ConfigCustomActions
 	origPresets := ConfigFilterPresets
@@ -720,6 +732,7 @@ func snapshotAllConfigGlobals(t *testing.T) func() {
 	origClusterSecSources := ConfigClusterSecuritySources
 	origClusterQPS := ConfigClusterK8sClientQPS
 	origClusterBurst := ConfigClusterK8sClientBurst
+	origClusterLogin := ConfigClusterLoginCommand
 	origGotoTargets := ConfigGotoTargets
 	origWhichKeyEnabled := ConfigWhichKeyEnabled
 	origWhichKeyDelayMs := ConfigWhichKeyDelayMs
@@ -818,6 +831,7 @@ func snapshotAllConfigGlobals(t *testing.T) func() {
 		ConfigK8sClientQPS = origQPS
 		ConfigK8sClientBurst = origBurst
 		ConfigResourceColumns = origResCols
+		ConfigChildren = origChildren
 		ConfigViews = origViews
 		ConfigCustomActions = origCustom
 		ConfigFilterPresets = origPresets
@@ -829,6 +843,7 @@ func snapshotAllConfigGlobals(t *testing.T) func() {
 		ConfigClusterSecuritySources = origClusterSecSources
 		ConfigClusterK8sClientQPS = origClusterQPS
 		ConfigClusterK8sClientBurst = origClusterBurst
+		ConfigClusterLoginCommand = origClusterLogin
 		ConfigGotoTargets = origGotoTargets
 		ConfigWhichKeyEnabled = origWhichKeyEnabled
 		ConfigWhichKeyDelayMs = origWhichKeyDelayMs
@@ -895,4 +910,18 @@ func TestLoadConfig_FieldManagerRemovedKeyClearsTheOverride(t *testing.T) {
 		assert.Empty(t, k8s.FieldManagerOverride, "reload with %q", second)
 		assert.True(t, strings.HasPrefix(k8s.FieldManager(), "lfk:"), "got %q", k8s.FieldManager())
 	}
+}
+
+func TestClusterLoginCommandBlankIgnored(t *testing.T) {
+	restore := snapshotAllConfigGlobals(t)
+	defer restore()
+
+	cfg := configFile{Clusters: map[string]clusterConfig{
+		"blank": {LoginCommand: "  "},
+		"set":   {LoginCommand: " aws sso login "},
+	}}
+	applyConfigMaps(cfg, map[string]string{})
+
+	assert.NotContains(t, ConfigClusterLoginCommand, "blank")
+	assert.Equal(t, "aws sso login", ConfigClusterLoginCommand["set"])
 }

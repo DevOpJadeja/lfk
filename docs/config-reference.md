@@ -29,6 +29,7 @@ Prefer a local copy? Point `$schema` at a relative or absolute path instead of t
 | `monitoring` | map[string]object | `{}` | Per-cluster monitoring endpoint configuration. Keys are context names or `"_global"`. See [Monitoring](#monitoring) section. |
 | `views` | map[string]object | `{}` | Per-resource-type column and sort configuration. Keys are GVR (`apps/v1/deployments`) or Kind (`deployment`, case-insensitive); GVR wins when both match. Supersedes `resource_columns`. See [views](#views). |
 | `resource_columns` | map[string]list | `{}` | Per-resource-type column configuration. Keys are resource Kind names (case-insensitive). **Deprecated** — use `views` instead. Bridged automatically; `views` wins when both are set for the same Kind. |
+| `children` | map[string]list | `{}` | Label-selector child rules per parent Kind (case-insensitive). See [Label-selector children](#label-selector-children). |
 | `clusters` | map[string]object | `{}` | Per-cluster configuration overrides. Keys are context names. See [Clusters](#clusters) section. |
 | `theme` | object | *(see Theme section)* | Custom color theme overrides. |
 | `keybindings` | object | *(see Keybindings section)* | Custom keybinding overrides for direct actions. |
@@ -390,6 +391,7 @@ Currently supported per-cluster overrides:
 | `views` | map[string]object | Per-resource-type view overrides for this cluster. Same format as the global `views`. Wins over global `views` for matching keys. |
 | `resource_columns` | map[string]list | Per-resource-type column overrides for this cluster. **Deprecated** — use `views` instead. |
 | `read_only` | bool | Per-context read-only override. Same semantics as the top-level `read_only`. |
+| `login_command` | string | Command that logs in to this cluster when its credential plugin fails. Runs through `sh -c`, so Windows needs `sh`. |
 | `security` | object | Per-context security override (`enabled` and/or `sources`). Same semantics as the top-level `security`; wins over it for this context. |
 | `k8s_client_qps` | int | Per-context foreground API client QPS override. Wins over the global `scheduler.k8s_client_qps`. See [API client rate limits](#api-client-rate-limits). |
 | `k8s_client_burst` | int | Per-context foreground API client burst override. Wins over the global `scheduler.k8s_client_burst`. |
@@ -696,6 +698,36 @@ resource_columns:
 ```
 
 Keys are resource Kind names and are case-insensitive (e.g., `Pod`, `pod`, `POD` all work).
+
+## Label-selector children
+
+Use `children` to list resources that a label selector links to a parent. Right-arrow on the parent lists them next to its owned children. Children can live in other namespaces.
+
+```yaml
+children:
+  Task:
+    - kind: Pod
+      selector: "example.com/task-uid={{.uid}}"
+      all_namespaces: true
+    - kind: Job
+      selector: "example.com/task-uid={{.uid}}"
+```
+
+| Field | Required | Description |
+|---|---|---|
+| `kind` | Yes | Kind of the child resource. |
+| `selector` | Yes | Label selector template. |
+| `all_namespaces` | No | Search every namespace. Defaults to `false`, which searches the parent's namespace. |
+
+Template variables:
+
+| Variable | Value |
+|---|---|
+| `{{.name}}` | Parent name |
+| `{{.namespace}}` | Parent namespace |
+| `{{.uid}}` | Parent UID |
+
+lfk skips a rule with an invalid selector. It skips a `Pod` parent because pods list containers. If a list is forbidden, the status bar shows the error and the other rules still return.
 
 ## Resource templates
 

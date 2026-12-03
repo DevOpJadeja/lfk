@@ -45,6 +45,8 @@ type configFile struct {
 	// ResourceColumns maps resource Kind names (case-insensitive, e.g. "Pod", "Deployment")
 	// to per-type column lists. When set, these override the global Columns setting for that kind.
 	ResourceColumns map[string][]string `json:"resource_columns" yaml:"resource_columns"`
+	// Children maps a parent Kind to label-selector child rules.
+	Children map[string][]ChildRule `json:"children" yaml:"children"`
 	// Views maps GVR ("apps/v1/deployments") or Kind ("deployment", case-insensitive)
 	// to a view config — ordered columns and a default sort column. Subsumes
 	// ResourceColumns (which remains supported for backward compat). See the
@@ -604,6 +606,9 @@ type clusterConfig struct {
 	// context only. Useful for marking specific clusters (e.g. "prod") as
 	// read-only while leaving others mutable.
 	ReadOnly *bool `json:"read_only" yaml:"read_only"`
+	// LoginCommand runs through sh -c when this cluster's credential plugin
+	// fails.
+	LoginCommand string `json:"login_command" yaml:"login_command"`
 	// Security, when set, overrides the global security settings for this
 	// context only — e.g. disabling the dashboard on a cluster where the
 	// kubeconfig credential plugin is noisy, or enabling only specific
@@ -736,6 +741,7 @@ func LoadConfig(configOverride string) {
 	applyGotoTargets(cfg, kb.JumpTop)
 	applyConfigOptions(cfg)
 	applyConfigMaps(cfg, abbr)
+	applyChildren(cfg)
 
 	ApplyTheme(theme)
 	ActiveKeybindings = kb

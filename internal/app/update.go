@@ -80,11 +80,11 @@ func (m Model) updateImpl(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.updateWindowSize(msg)
 	case tea.KeyPressMsg:
 		m.hover = hoverState{}
-		return m.handleKey(msg)
+		return m.trackNavHistory(func(m Model) (tea.Model, tea.Cmd) { return m.handleKey(msg) })
 	case tea.MouseMsg:
 		return m.handleMouse(msg)
 	case keymapsChordMsg:
-		return m.replayKeymapsChord(msg)
+		return m.trackNavHistory(func(m Model) (tea.Model, tea.Cmd) { return m.replayKeymapsChord(msg) })
 	case tea.PasteMsg:
 		// v2 splits bracketed paste out of the key stream; re-encode it so it
 		// reaches the focused input through the same routing as key presses.
@@ -385,6 +385,9 @@ func (m Model) updateResultMsg(msg tea.Msg) (tea.Model, tea.Cmd, bool) {
 	if msg, ok := msg.(execAuthDoneMsg); ok {
 		mdl, cmd := m.updateExecAuthDone(msg)
 		return mdl, cmd, true
+	}
+	if msg, ok := msg.(execAuthPromptMsg); ok {
+		return m.updateExecAuthPrompt(msg), nil, true
 	}
 	if mdl, cmd, ok := m.updateActionResultMsg(msg); ok {
 		return mdl, cmd, true
